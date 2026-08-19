@@ -44,6 +44,42 @@ test("unsupported provider retains the deterministic prior without preflight", a
   });
 });
 
+test("voice-safe deterministic decisions skip the serial model preflight", async () => {
+  const cases = [
+    ["continue discussing the release plan", "continue", "default"],
+    ["start a new topic about launch readiness", "new", "phrasing"],
+    ["branch off into a side thread about latency", "fork", "phrasing"],
+    ["keep this off the record while you answer", "incognito", "warrant"],
+  ];
+  for (const [text, action, source] of cases) {
+    const prepared = await prepareContextDecision({
+      text,
+      contextAction: "",
+      profile: { model: "configured-model", reasoning_provider: "openai-compatible" },
+      deterministicOnly: true,
+    });
+    assert.equal(prepared.decision.action, action);
+    assert.equal(prepared.decision.prior_source, source);
+    assert.deepEqual(prepared.preflight, {
+      attempted: false,
+      tool_called: false,
+      fallback_reason: "voice_deterministic",
+    });
+  }
+});
+
+test("explicit voice context action stays authoritative on the fast path", async () => {
+  const prepared = await prepareContextDecision({
+    text: "continue the current discussion",
+    contextAction: "fork",
+    profile: { model: "configured-model", reasoning_provider: "openai-compatible" },
+    deterministicOnly: true,
+  });
+  assert.equal(prepared.decision.action, "fork");
+  assert.equal(prepared.decision.prior_source, "client");
+  assert.equal(prepared.preflight.fallback_reason, "explicit_client");
+});
+
 test("filing resolution is an immutable plan shared by retrieval and commit", () => {
   const planned = planTurnFilingThread({
     sessionId: "pure-plan-session",

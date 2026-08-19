@@ -74,3 +74,20 @@
   shipped interrupt/barge-in cutoff ledger (which handles a *new*
   utterance replacing an in-flight one, not same-utterance speculative
   work) — so a future reader does not conflate the three.
+
+## 5. Remove The Serial Voice Context Preflight
+
+- [x] 5.1 Measure the production cascaded cohort using content-free stored
+  timing fields and distinguish the provider pipeline's post-STT first-audio
+  clock from the session-start clock and the overlapping TTS-stage total.
+- [x] 5.2 Skip the context-management model preflight only on cascaded voice
+  turns whose deterministic action/source pair is in the closed safe set.
+  Preserve exact client `context_action` and explicit new/fork/incognito
+  phrases. Fall back to the existing preflight for an unknown pair.
+- [x] 5.3 Prove ordinary continue plus explicit new/fork/incognito voice
+  routing makes no context-preflight request, while chat preflight behavior and
+  provider/model routing remain covered.
+- [ ] 5.4 Compare the next production cohort after a guarded gateway preview
+  and promotion. The implementation task must not restart or deploy the stable
+  gateway without the repository's preview, drain, compatibility, rollback,
+  and smoke gates.

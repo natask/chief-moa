@@ -142,6 +142,14 @@ clause's apparent intent changes before the turn ends.
 3. **Do not build speculative reasoning or speculative TTS synthesis in
    this change.** That remains explicitly out of scope until Task 2's
    measurement exists and shows the win is worth the quantified cost above.
+4. **Do not put a second model classification call in front of a committed
+   voice answer.** Production timing evidence collected in August 2026 showed
+   that the context-management preflight, not connection setup, had become the
+   largest removable post-commit wait. Cascaded voice therefore uses the
+   deterministic context prior for its closed safe cases. Exact client actions
+   still win; explicit new/fork/incognito phrasing still selects those scopes;
+   an unknown action/source pair falls back to the ordinary preflight. Text chat
+   keeps the model-refined context decision.
 
 ## Non-Goals
 

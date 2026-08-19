@@ -106,3 +106,35 @@ treat any of the three as covering the others.
 - THEN they find this change, streaming-cascaded-voice, and the
   interrupt/barge-in ledger each described with what they do and do not
   cover, avoiding a duplicate or conflicting proposal.
+
+### Requirement: Committed voice answers avoid a redundant context model round-trip
+
+The cascaded voice reasoner SHALL use the deterministic context decision when
+the resolver returns a known safe action/source pair. Exact client
+`context_action` values SHALL remain authoritative. Explicit deterministic
+new, fork, and incognito phrases SHALL retain their existing scope and privacy
+behavior. If the resolver returns an unknown action/source pair, the gateway
+SHALL retain the existing model preflight rather than silently select a scope.
+This voice-only optimization SHALL NOT change the text-chat context preflight.
+
+#### Scenario: ordinary committed voice turn starts the answer model directly
+
+- GIVEN a committed cascaded voice turn with no explicit scope-change phrase
+- WHEN deterministic routing returns `continue/default`
+- THEN the gateway makes no context-management model request
+- AND the first model request is the answer/tool request for that turn.
+
+#### Scenario: explicit voice scope remains authoritative
+
+- GIVEN a committed voice turn carrying an exact client `context_action`
+- WHEN the voice reasoner prepares retrieval and filing
+- THEN that exact action wins without a context-management model request.
+
+#### Scenario: spoken scope and privacy phrases remain fail-closed
+
+- GIVEN a committed voice turn with an explicit deterministic new, fork, or
+  incognito phrase
+- WHEN the voice reasoner prepares retrieval and filing
+- THEN it retains the matching standing-only, inherited, or non-persistent
+  scope
+- AND an unknown action/source pair falls back to the existing preflight.

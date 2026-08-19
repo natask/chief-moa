@@ -54,11 +54,8 @@ process.env.GEMINI_API_KEY = "";
 process.env.VERTEX_PROJECT = "cascaded-reasoner-smoke-project";
 process.env.VERTEX_LOCATION = "us-central1";
 process.env.VERTEX_ACCESS_TOKEN = "cascaded-reasoner-smoke-vertex-token";
-// This smoke verifies provider ROUTING using the context preflight as the
-// probe; short transcripts ("good day") must still fire it, so disable the
-// short-continue fast path here. The fast path has its own smoke coverage in
-// smoke-context-decision.js.
-process.env.CONTEXT_PREFLIGHT_FAST_MAX_WORDS = "0";
+// Cascaded voice uses deterministic context routing so the answer request is
+// the first model round-trip. Provider routing is verified on that request.
 
 const previousFetch = global.fetch;
 const fetchCalls = [];
@@ -178,7 +175,7 @@ async function main() {
   await sessionPersonaReachesTheModel();
   await completedCascadedRetryIsIdempotent();
   await incognitoClassificationHasNoDurableEffects();
-  await modelSelectedColdScopesAreCaptured();
+  await deterministicColdScopesAreCaptured();
 
   console.log(JSON.stringify({
     ok: true,
@@ -200,12 +197,12 @@ async function main() {
       "a session persona (pet name/character) becomes a system block for that turn and is absent without one",
       "a completed cascaded turn replay skips preflight and preserves its filing branch",
       "an incognito agent classification launches no action and stores no voice turn",
-      "model-selected new/incognito cascaded answers are standing-only and stream only after preflight",
+      "deterministic new/incognito cascaded answers are standing-only and make no serial context-preflight request",
     ],
   }, null, 2));
 }
 
-async function modelSelectedColdScopesAreCaptured() {
+async function deterministicColdScopesAreCaptured() {
   const callerSentinel = "CASCADED_CALLER_RECENCY_SENTINEL";
   const standingSentinel = "CASCADED_STANDING_FACT_SENTINEL";
   await recordStreamingVoiceTurn({
@@ -222,7 +219,6 @@ async function modelSelectedColdScopesAreCaptured() {
   try {
     fetchCalls.length = 0;
     const deltas = [];
-    pendingContextDecision = { action: "new", retrieval_query: "cold scope" };
     const fresh = await runCascadedVoiceReasoning({
       session_id: SESSION_ID,
       conversation_id: SESSION_ID,
@@ -233,18 +229,15 @@ async function modelSelectedColdScopesAreCaptured() {
       on_speak_delta: (delta) => deltas.push(delta),
     });
     assert.equal(fresh.context.action, "new");
-    assert.ok(deltas.length > 0, "streamed answer must emit after decision phase");
-    const preflightIndex = fetchCalls.findIndex((call) => call.kind === "context-preflight");
+    assert.ok(deltas.length > 0, "streamed answer must emit after deterministic routing");
     const answerIndex = fetchCalls.findIndex((call) => call.kind === "openai");
-    assert.ok(preflightIndex >= 0 && answerIndex > preflightIndex, "answer request must follow preflight");
-    const preflight = fetchCalls[preflightIndex].body;
+    assert.ok(answerIndex >= 0, "answer request must be the voice turn's first model call");
+    assert.equal(fetchCalls.filter((call) => call.kind === "context-preflight").length, 0);
     const answer = fetchCalls[answerIndex].body;
-    assert.doesNotMatch(JSON.stringify(preflight), new RegExp(`${callerSentinel}|${standingSentinel}`));
     assert.match(JSON.stringify(answer.messages), new RegExp(standingSentinel));
     assert.doesNotMatch(JSON.stringify(answer.messages), new RegExp(callerSentinel));
 
     fetchCalls.length = 0;
-    pendingContextDecision = { action: "incognito", retrieval_query: "private scope" };
     const privateTurn = await runCascadedVoiceReasoning({
       session_id: SESSION_ID,
       conversation_id: SESSION_ID,
@@ -254,6 +247,7 @@ async function modelSelectedColdScopesAreCaptured() {
       transcript: "keep this off the record while you answer privately",
     });
     assert.equal(privateTurn.context.action, "incognito");
+    assert.equal(fetchCalls.filter((call) => call.kind === "context-preflight").length, 0);
     const privateAnswer = fetchCalls.find((call) => call.kind === "openai").body;
     assert.match(JSON.stringify(privateAnswer.messages), new RegExp(standingSentinel));
     assert.doesNotMatch(JSON.stringify(privateAnswer.messages), new RegExp(callerSentinel));
@@ -269,7 +263,6 @@ async function modelSelectedColdScopesAreCaptured() {
     });
     assert.equal(fs.existsSync(path.join(dataDir, "voice-turns", SESSION_ID, "cascaded-model-incognito.json")), false);
   } finally {
-    pendingContextDecision = null;
     require(path.join(GATEWAY_DIR, "server")).brain.recallStandingFacts = originalStanding;
   }
 }
@@ -592,10 +585,7 @@ async function modelAndReasoningProviderRoute() {
   });
   assert.ok(fetchCalls.some((c) => c.kind === "openai"), "an unset reasoning_provider must route to the boot openai-compatible provider");
   assert.ok(!fetchCalls.some((c) => c.kind === "vertex"), "the default turn must not call Vertex");
-  const openAiPreflight = fetchCalls.find((c) => c.kind === "context-preflight");
-  assert.deepEqual(openAiPreflight.body.tools.map((tool) => tool.function.name), ["context_management"]);
-  assert.equal(openAiPreflight.body.tool_choice.function.name, "context_management");
-  assert.equal(openAiPreflight.body.messages.length, 2, "OpenAI preflight shape contains only instruction and current turn");
+  assert.equal(fetchCalls.filter((c) => c.kind === "context-preflight").length, 0, "voice provider routing must not add a context preflight");
 
   // Swap reasoning_provider to vertex and model to a custom id: the next reasoning
   // call must route to Vertex generateContent for that model, no restart required.
@@ -612,13 +602,9 @@ async function modelAndReasoningProviderRoute() {
     turn_id: "reasoner-route-vertex",
   });
   const vertexCall = fetchCalls.find((c) => c.kind === "vertex");
-  const vertexPreflight = fetchCalls.find((c) => c.kind === "context-preflight");
   assert.ok(vertexCall, "reasoning_provider=vertex must route the next call to Vertex");
-  assert.deepEqual(vertexPreflight.body.toolConfig.functionCallingConfig.allowedFunctionNames, ["context_management"]);
-  assert.equal(vertexPreflight.body.toolConfig.functionCallingConfig.mode, "ANY");
-  assert.equal(vertexPreflight.body.contents.length, 1, "Vertex preflight shape contains only current-turn contents");
   assert.ok(vertexCall.body.tools.some((tool) => tool.googleSearch), "ordinary Vertex reasoning must receive the provider-native Google Search tool");
-  assert.ok(!vertexPreflight.body.tools.some((tool) => tool.googleSearch), "the forced context preflight must remain function-only");
+  assert.equal(fetchCalls.filter((c) => c.kind === "context-preflight").length, 0, "Vertex voice routing must not add a context preflight");
   assert.match(vertexCall.url, /\/models\/gemini-smoke-custom:generateContent/, `profile.model must select the Vertex model in the URL: ${vertexCall.url}`);
   assert.ok(!fetchCalls.some((c) => c.kind === "openai"), "a vertex-routed turn must not also call the openai-compatible endpoint");
 

@@ -5805,10 +5805,13 @@ async function vertexContextPreflight(text, effective) {
   return parseVertexContextPreflight(JSON.parse(responseText));
 }
 
-async function prepareContextDecision({ text, contextAction, profile }) {
+async function prepareContextDecision({ text, contextAction, profile, deterministicOnly = false }) {
   const prior = resolveContextDecision({ text, contextAction, toolCall: null });
   if (normalizeContextAction(contextAction)) {
     return { decision: prior, preflight: { attempted: false, tool_called: false, fallback_reason: "explicit_client" } };
+  }
+  if (deterministicOnly && deterministicContextDecisionIsSafe(prior)) {
+    return { decision: prior, preflight: { attempted: false, tool_called: false, fallback_reason: "voice_deterministic" } };
   }
   const effective = profile || agentProfile.effective();
   const provider = resolveReasoningProvider(effective);
@@ -5840,6 +5843,19 @@ async function prepareContextDecision({ text, contextAction, profile }) {
   } catch {
     return { decision: prior, preflight: { attempted: true, tool_called: false, fallback_reason: "provider_failure" } };
   }
+}
+
+// Voice cannot afford a second model round-trip serially in front of the
+// answer stream. The pure prior is safe only when it has one of the context
+// resolver's closed action/source pairs. An unknown pair falls through to the
+// ordinary model preflight instead of silently choosing a thread.
+function deterministicContextDecisionIsSafe(decision) {
+  const action = String(decision?.action || "");
+  const source = String(decision?.prior_source || "");
+  return (action === "continue" && source === "default")
+    || (action === "new" && source === "phrasing")
+    || (action === "fork" && source === "phrasing")
+    || (action === "incognito" && source === "warrant");
 }
 
 async function openAiToolLoop(messages, effective, toolDefs, maxRounds) {
@@ -9485,7 +9501,17 @@ async function runCascadedVoiceReasoningInner(input) {
     };
   }
 
-  const prepared = await prepareContextDecision({ text: transcript, contextAction: input?.context_action, profile });
+  const prepared = await prepareContextDecision({
+    text: transcript,
+    contextAction: input?.context_action,
+    profile,
+    // A cascaded voice reply otherwise pays a complete context-classification
+    // model call before the actual answer model can emit its first token. Keep
+    // exact client actions and explicit deterministic phrases authoritative;
+    // the helper falls back to preflight if the resolver ever returns an
+    // unknown action/source pair.
+    deterministicOnly: true,
+  });
   const contextDecision = prepared.decision;
   const filingThread = planTurnFilingThread({
     sessionId: reasonSessionId, callerBranchId: reasonBranchId, decision: contextDecision,
