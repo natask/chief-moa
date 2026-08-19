@@ -14,17 +14,21 @@ final class MoaVoiceFailureDraft {
         final String requestId;
         final String text;
         final boolean authenticationFailure;
+        final boolean capturedAudioWithoutTranscript;
 
-        Snapshot(String requestId, String text, boolean authenticationFailure) {
+        Snapshot(String requestId, String text, boolean authenticationFailure,
+                boolean capturedAudioWithoutTranscript) {
             this.requestId = requestId;
             this.text = text;
             this.authenticationFailure = authenticationFailure;
+            this.capturedAudioWithoutTranscript = capturedAudioWithoutTranscript;
         }
     }
 
     private String requestId = "";
     private String bestTranscript = "";
     private boolean authenticationFailure;
+    private boolean capturedAudioWithoutTranscript;
     private boolean failed;
     private String pendingTextIdentity = "";
 
@@ -37,6 +41,7 @@ final class MoaVoiceFailureDraft {
         requestId = identity.isEmpty() ? newIdentity() : identity;
         bestTranscript = "";
         authenticationFailure = false;
+        capturedAudioWithoutTranscript = false;
         failed = false;
     }
 
@@ -46,21 +51,28 @@ final class MoaVoiceFailureDraft {
     }
 
     Snapshot fail(String turnId, String transcript, String diagnostic) {
+        return fail(turnId, transcript, diagnostic, false);
+    }
+
+    Snapshot fail(String turnId, String transcript, String diagnostic, boolean capturedAudio) {
         String identity = clean(turnId);
         if (!identity.isEmpty() && !identity.equals(requestId)) begin(identity);
         if (requestId.isEmpty()) requestId = newIdentity();
         observe(transcript);
         authenticationFailure = isAuthenticationFailure(diagnostic);
+        capturedAudioWithoutTranscript = capturedAudio && bestTranscript.isEmpty();
         failed = true;
         return snapshot();
     }
 
     Snapshot snapshot() {
-        return new Snapshot(requestId, bestTranscript, authenticationFailure);
+        return new Snapshot(requestId, bestTranscript, authenticationFailure,
+                capturedAudioWithoutTranscript);
     }
 
     boolean hasFailedDraft() {
-        return failed && !bestTranscript.isEmpty() && !requestId.isEmpty();
+        return failed && (!bestTranscript.isEmpty() || capturedAudioWithoutTranscript)
+                && !requestId.isEmpty();
     }
 
     void armTextSubmit(String identity) {

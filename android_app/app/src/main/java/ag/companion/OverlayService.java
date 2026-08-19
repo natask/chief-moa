@@ -151,7 +151,7 @@ public final class OverlayService extends Service {
     private final Runnable refreshVoiceDraftCapabilityTask = this::refreshVoiceDraftCapability;
     private String activeBranchId = "default";
     private boolean currentStreamingTurnRouted;
-    private boolean currentStreamingTurnCommitRequested;
+    private boolean currentStreamingTurnCommitRequested, currentStreamingUserAudioCaptured;
     private String currentStreamingTranscript = "";
     private MoaTranscriptRevisionGate currentTranscriptRevisionGate;
     private final MoaSpeechTranscriptAccumulator streamingTranscriptAccumulator = new MoaSpeechTranscriptAccumulator();
@@ -3179,7 +3179,7 @@ public final class OverlayService extends Service {
         final boolean transcriptionOnly = nextStreamingTurnTranscriptionOnly;
         final int generation = ++streamingVoiceGeneration;
         currentStreamingTurnRouted = false;
-        currentStreamingTurnCommitRequested = false;
+        currentStreamingTurnCommitRequested = currentStreamingUserAudioCaptured = false;
         currentStreamingAssistantRecorded = false;
         currentStreamingTranscript = "";
         streamingTranscriptAccumulator.reset();
@@ -3237,11 +3237,11 @@ public final class OverlayService extends Service {
             }
             @Override
             public void onAudioCaptured() {
-                if (isCurrentStreamingGeneration(generation) && pushToTalkVoiceTurn) {
-                    pushToTalkFinish.audioObserved();
+                if (isCurrentStreamingGeneration(generation)) {
+                    currentStreamingUserAudioCaptured = true;
+                    if (pushToTalkVoiceTurn) pushToTalkFinish.audioObserved();
                 }
             }
-
             @Override
             public void onRecordingStopped() {
                 if (!isCurrentStreamingGeneration(generation)) {
@@ -3602,11 +3602,9 @@ public final class OverlayService extends Service {
                     recoverStreamingVoiceTurn(generation);
                     return;
                 }
-                // A failure before the user committed anything gets one silent
-                // reconnect instead of an error banner: nothing was lost yet.
-                if (!currentStreamingTurnCommitRequested
-                        && currentStreamingTranscript.isEmpty()
-                        && !streamingTurnRetried) {
+                if (MoaStreamingVoiceFailurePolicy.decide(currentStreamingTurnCommitRequested,
+                        currentStreamingUserAudioCaptured, currentStreamingTranscript,
+                        streamingTurnRetried) == MoaStreamingVoiceFailurePolicy.Action.SILENT_RETRY) {
                     Log.i(TAG, "silently retrying streaming voice session after pre-commit failure");
                     boolean retryAutoCommit = streamingTurnAutoCommit;
                     boolean retryContinuous = streamingTurnContinuous;
@@ -3654,8 +3652,8 @@ public final class OverlayService extends Service {
         speakOverlayNotice(notice);
         setVoiceRuntimeState(VoiceRuntimeState.ERROR);
         updateMicState();
-        showVoiceRecoveryActions(voiceFailureDraft.fail(
-                "", currentStreamingTranscript, diagnostic));
+        showVoiceRecoveryActions(voiceFailureDraft.fail("", currentStreamingTranscript,
+                diagnostic, currentStreamingUserAudioCaptured));
     }
     private void showVoiceRecoveryActions(MoaVoiceFailureDraft.Snapshot draft) {
         if (!Settings.canDrawOverlays(this)) return;

@@ -29,7 +29,9 @@ final class MoaVoiceRecoveryDialog {
         content.setPadding(spacing * 2, spacing, spacing * 2, spacing);
 
         TextView explanation = new TextView(context);
-        explanation.setText("Voice stopped before the turn finished. Your transcript is still here and editable.");
+        explanation.setText(draft.capturedAudioWithoutTranscript
+                ? "Voice stopped after audio was captured, but before a transcript arrived. Record again to retry this same turn."
+                : "Voice stopped before the turn finished. Your transcript is still here and editable.");
         explanation.setTextColor(Color.DKGRAY);
         explanation.setTextSize(14);
         content.addView(explanation);
