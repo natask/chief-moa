@@ -138,10 +138,19 @@ containers="$(docker ps -q \
   --filter label=com.docker.compose.container-number=1)"
 set -- $containers
 [ "$#" -eq 1 ] || exit 1
-docker exec -i "$1" node - /data/android-ota/latest.json <<'NODE'
+docker exec -i "$1" node - <<'NODE'
 const fs = require("node:fs");
+const path = require("node:path");
+const androidOta = require("./lib/android-ota");
+// Use the serving gateway's store resolver so a staged OTA-volume cutover
+// cannot leave this lineage check reading the obsolete legacy manifest.
+const dataDir = process.env.DATA_DIR || "/data";
+const store = androidOta.resolveStoreDir({
+  primary: process.env.ANDROID_OTA_DIR || path.join(dataDir, "android-ota"),
+  legacy: process.env.ANDROID_OTA_LEGACY_DIR || path.join(dataDir, "android-ota"),
+});
 let value;
-try { value = JSON.parse(fs.readFileSync(process.argv[2], "utf8")).git_sha; } catch { process.exit(1); }
+try { value = JSON.parse(fs.readFileSync(path.join(store.dir, "latest.json"), "utf8")).git_sha; } catch { process.exit(1); }
 if (typeof value !== "string" || !/^[0-9a-fA-F]{7,64}$/.test(value)) process.exit(1);
 process.stdout.write(value);
 NODE

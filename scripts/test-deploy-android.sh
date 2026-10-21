@@ -140,4 +140,42 @@ if FAKE_STABLE_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa run_deploy "$case_di
 [ ! -e "$case_dir/state/android.sha" ]
 grep -Fq 'not uniquely resolvable' "$case_dir/output"
 
+# Execute the actual container-side reader against isolated stores. The SSH fake
+# above intentionally cannot catch a stale hard-coded path in that reader.
+node - "$ROOT_DIR" "$TMP_DIR" <<'NODE'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const [root, temporary] = process.argv.slice(2);
+const source = fs.readFileSync(path.join(root, 'scripts/deploy.sh'), 'utf8');
+const remote = source.match(/<<'REMOTE_STABLE_SHA'\n([\s\S]*?)\nREMOTE_STABLE_SHA/)[1];
+const reader = remote.match(/<<'NODE'\n([\s\S]*?)\nNODE/)[1];
+const oldSha = 'a'.repeat(40);
+const newSha = 'b'.repeat(40);
+function store(name, sha) {
+  const dir = path.join(temporary, name);
+  fs.mkdirSync(path.join(dir, 'releases', 'current-release'), { recursive: true });
+  fs.symlinkSync('releases/current-release', path.join(dir, 'current'));
+  fs.writeFileSync(path.join(dir, 'latest.json'), JSON.stringify({ git_sha: sha }));
+  return dir;
+}
+const legacy = store('legacy-reader', oldSha);
+const primary = store('primary-reader', newSha);
+const empty = path.join(temporary, 'empty-reader');
+function read(primaryDir, legacyDir) {
+  return spawnSync(process.execPath, ['-'], {
+    cwd: path.join(root, 'gateway'), input: reader, encoding: 'utf8',
+    env: { ...process.env, ANDROID_OTA_DIR: primaryDir, ANDROID_OTA_LEGACY_DIR: legacyDir },
+  });
+}
+assert.equal(read(primary, legacy).stdout, newSha, 'populated primary overrides stale legacy');
+assert.equal(read(empty, legacy).stdout, oldSha, 'legacy remains authoritative before cutover');
+assert.equal(read(primary, empty).stdout, newSha, 'legacy removal does not break releases');
+assert.notEqual(read(empty, empty).status, 0, 'missing authority blocks publication');
+fs.writeFileSync(path.join(primary, 'latest.json'), JSON.stringify({ git_sha: 'invalid' }));
+assert.notEqual(read(primary, legacy).status, 0, 'invalid primary never falls back to stale legacy');
+console.log('Android stable authority reader passed (5 store cutover cases).');
+NODE
+
 echo "Android deploy wrapper contract passed (local-only default, explicit verified target, lineage authority, immutable full-SHA candidate, OTA-only publication)."

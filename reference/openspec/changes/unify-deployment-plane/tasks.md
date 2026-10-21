@@ -50,6 +50,14 @@
 
 ## 1b. Promotion Scheduling
 
+- [x] 1a.1 Resolve Android stable lineage authority from the gateway's serving
+      OTA store instead of the retired hard-coded legacy path. Reuse
+      `resolveStoreDir` and its primary/legacy environment settings.
+      Acceptance: the deployment wrapper reads the primary SHA after cutover,
+      falls back before cutover, works after legacy removal, and blocks missing
+      or invalid authority without consulting a stale predecessor. Covered by
+      five isolated reader cases in `scripts/test-deploy-android.sh`.
+
 - [x] 1b.1 Make promotion polling completion-relative and immune to its own
       trigger. `OnUnitInactiveSec=120` starts only after the one-shot worker
       exits, and the installer removes the retired activation-relative 1800s
