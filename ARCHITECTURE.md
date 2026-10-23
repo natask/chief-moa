@@ -1298,6 +1298,10 @@ only that stored suffix, does not rerun reasoning, and closes the attempt with
 `tts_retry_done`. The request is admitted only for a recorded partial/failed
 receipt and its exact recorded suffix boundary. Idempotency binds turn, retry
 identity, and request digest; attempts and receipt memory are bounded.
+Android releases the voice socket after every non-retryable terminal outcome
+and after a TTS-retry receipt. It retains the same socket only while a completed
+turn carries an authorized `partial` or `failed` TTS delivery, so recoverable
+speech remains possible without leaving idle sessions connected indefinitely.
 
 ### Streaming cascaded voice
 

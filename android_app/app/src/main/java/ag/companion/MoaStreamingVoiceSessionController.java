@@ -877,6 +877,7 @@ final class MoaStreamingVoiceSessionController {
         mainHandler.removeCallbacks(pendingCommitTimeout);
         MoaAudioCaptureController capture;
         MoaAudioPlaybackController playback;
+        MoaVoiceGatewaySocket terminalSocket = null;
         boolean shouldStopPlayback;
         synchronized (lock) {
             if (lifecycleTrace != null) {
@@ -912,6 +913,10 @@ final class MoaStreamingVoiceSessionController {
             recordingStartedAtMs = 0;
             lastVoiceActivityAtMs = 0;
             shouldStopPlayback = playbackDrainGate.shouldStopOnTurnDone(status);
+            if (!retainsSocketForTtsRetry(status, terminalEvent)) {
+                terminalSocket = gatewaySocket;
+                gatewaySocket = null;
+            }
         }
         mainHandler.removeCallbacks(autoCommitCheck);
         if (capture != null) {
@@ -922,6 +927,17 @@ final class MoaStreamingVoiceSessionController {
         }
         post(() -> callback.onTurnDone(completedTurnId, status, transcriptionOnly, ttsSpoke,
                 replyLanguage, terminalEvent));
+        if (terminalSocket != null) {
+            terminalSocket.close();
+        }
+    }
+
+    static boolean retainsSocketForTtsRetry(String status, JSONObject terminalEvent) {
+        if (!"completed".equals(safe(status)) || terminalEvent == null) {
+            return false;
+        }
+        String delivery = safe(terminalEvent.optString("tts_delivery", ""));
+        return "partial".equals(delivery) || "failed".equals(delivery);
     }
 
     boolean retryTts(String completedTurnId, String retryId, int fromTextChar) {
@@ -1517,6 +1533,14 @@ final class MoaStreamingVoiceSessionController {
                 int fromTextChar, String error) {
             if (!transportEventsAllowed()) return;
             post(() -> callback.onTtsRetryDone(completedTurnId, retryId, status, fromTextChar, error));
+            MoaVoiceGatewaySocket completedSocket;
+            synchronized (lock) {
+                completedSocket = gatewaySocket;
+                gatewaySocket = null;
+            }
+            if (completedSocket != null) {
+                completedSocket.close();
+            }
         }
 
         @Override

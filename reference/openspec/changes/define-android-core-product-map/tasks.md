@@ -270,7 +270,10 @@ the installed CLI cannot import its `commander` dependency.
 - [x] 15.4 Add deterministic gesture/session tests for capture then normal
       finish, intentional cancellation, deferred startup, stale close, and
       one-shot retry.
-- [ ] 15.5 Complete physical-phone QA and confirm gateway evidence contains one
+- [x] 15.5 Release the Android voice socket after terminal outcomes and after a
+      completed TTS-retry attempt, while retaining it only for an authorized
+      partial/failed same-socket TTS recovery.
+- [ ] 15.6 Complete physical-phone QA and confirm gateway evidence contains one
       `commit_turn` and no `cancel_turn` for a normal hold/release turn.
 
 ## 16. Mobile Voice End-to-End Benchmark Evidence
