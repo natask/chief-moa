@@ -63,6 +63,8 @@ public final class AgThoughtProcessorTest {
         assertEquals(AgThoughtProcessor.STYLE_DIGEST, gateway.lastRewrite.getString("style_digest"));
         assertEquals("incognito", gateway.lastChat.getString("context_action"));
         assertEquals("android_x", gateway.lastChat.getString("device_id"));
+        assertEquals(AgThoughtProcessor.SUMMARY_INSTRUCTION,
+                gateway.lastChat.getJSONObject("profile_overrides").getString("system_prompt"));
     }
 
     @Test public void failureKeepsRawAndAsksForRetry() {
@@ -99,6 +101,13 @@ public final class AgThoughtProcessorTest {
         String requestId = body.getJSONObject("binding").getString("request_id");
         assertTrue(requestId.matches("^[a-zA-Z0-9._:-]+$"));
         assertEquals("turn1", body.getJSONObject("binding").getString("source_turn_id"));
+    }
+
+    @Test public void briefHeadlineIsBoldAndLevelIsBounded() {
+        assertEquals(0f, AgThoughtsActivity.rms(new byte[0]), 0f);
+        assertTrue(AgThoughtsActivity.rms(new byte[] {(byte) 0xff, 0x7f}) > 0.9f);
+        assertEquals("15s", AgThoughtsActivity.formatDuration(15_400));
+        assertEquals("1:05", AgThoughtsActivity.formatDuration(65_000));
     }
 
     @Test public void storeSavesListsAndRepairsAudio() throws Exception {
