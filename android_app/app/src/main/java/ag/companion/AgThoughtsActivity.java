@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,8 +20,10 @@ import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -125,8 +128,17 @@ public final class AgThoughtsActivity extends Activity {
         scroll.addView(listView);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        root.addView(buildRecorder(), new LinearLayout.LayoutParams(
+        View recorder = buildRecorder();
+        root.addView(recorder, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Android 15 draws edge to edge: keep content clear of the status and
+        // navigation bars so the Talk button is never under the system bar.
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int[] bars = systemBars(insets);
+            view.setPadding(0, bars[0], 0, 0);
+            recorder.setPadding(dp(20), dp(14), dp(20), dp(18) + bars[1]);
+            return insets;
+        });
         return root;
     }
 
@@ -373,7 +385,10 @@ public final class AgThoughtsActivity extends Activity {
                 worker.execute(() -> processOne(t));
             }));
         }
-        card.addView(actions, matchWidth(dp(10)));
+        HorizontalScrollView actionScroll = new HorizontalScrollView(this);
+        actionScroll.setHorizontalScrollBarEnabled(false);
+        actionScroll.addView(actions);
+        card.addView(actionScroll, matchWidth(dp(10)));
         return card;
     }
 
@@ -463,6 +478,15 @@ public final class AgThoughtsActivity extends Activity {
         talkButton.setBackground(circle(MoaColors.EMBER));
     }
 
+    @SuppressWarnings("deprecation")
+    private static int[] systemBars(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            return new int[] {bars.top, bars.bottom};
+        }
+        return new int[] {insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetBottom()};
+    }
+
     static float rms(byte[] pcm) {
         if (pcm == null || pcm.length < 2) return 0f;
         double sum = 0;
@@ -504,6 +528,7 @@ public final class AgThoughtsActivity extends Activity {
 
     private TextView chip(String label, View.OnClickListener listener) {
         TextView chip = text(label, 13f, MoaColors.PAPER);
+        chip.setSingleLine(true);
         chip.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable bg = rounded(0x00000000, dp(16));
         bg.setStroke(1, MoaColors.COMPOSER_BORDER);
