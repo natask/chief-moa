@@ -234,6 +234,7 @@ public final class AgThoughtsActivity extends Activity {
                 MoaPrefs.conversationBranchId(this, sessionId), false, new VoiceCallback());
         voice.setTranscriptionOnly(true);
         voice.setSourceSurface("android-thoughts");
+        voice.setProfileOverride(AgThoughtProcessor.speakerContextOverride());
         AgThoughtStore.AudioWriter writer = audio;
         voice.setPcmTap(pcm -> {
             if (writer != null) writer.write(pcm);

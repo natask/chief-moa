@@ -125,7 +125,7 @@ public final class MainActivity extends Activity {
 
         applyIntentConfiguration(getIntent());
         releaseController = createReleaseController();
-        setContentView(createContent());
+        setContentView(AgSystemBarInsets.apply(createContent()));
         scrollToHistoryIfRequested(getIntent());
         openReleaseCandidateIfRequested(getIntent());
         handleRecoveryIntent(getIntent());
@@ -538,7 +538,7 @@ public final class MainActivity extends Activity {
                             "Authenticated continuity verified for account " + result.accountId
                                     + ". No app-local state was transferred.");
                     button.setEnabled(true);
-                    setContentView(createContent());
+                    setContentView(AgSystemBarInsets.apply(createContent()));
                     updatePermissionState();
                 });
             } catch (Exception error) {

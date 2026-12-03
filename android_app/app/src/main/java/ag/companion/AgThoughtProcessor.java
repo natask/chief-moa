@@ -110,6 +110,18 @@ final class AgThoughtProcessor {
         return body;
     }
 
+    static final String THOUGHTS_SPEAKER_CONTEXT =
+            "Personal spoken thoughts, reminders, and plans about everyday life and work."
+                    + " Prefer everyday words and meanings. Keep names and technical terms only when clearly spoken.";
+
+    static JSONObject speakerContextOverride() {
+        try {
+            return new JSONObject().put("speaker_context", THOUGHTS_SPEAKER_CONTEXT);
+        } catch (JSONException error) {
+            return null;
+        }
+    }
+
     static String retranscribePath(String sessionId, String turnId) throws Exception {
         return "/v1/voice/turns/" + URLEncoder.encode(sessionId, "UTF-8")
                 + "/" + URLEncoder.encode(turnId, "UTF-8") + "/retranscribe";

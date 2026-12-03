@@ -73,6 +73,20 @@ final class MoaTalkHomeView {
         refreshAction.setContentDescription("Refresh conversation");
         refreshAction.setOnClickListener(view -> refresh.run());
         stage.addView(refreshAction);
+
+        TextView thoughtsAction = text("Capture a thought", MoaColors.PAPER, 14, true);
+        thoughtsAction.setGravity(Gravity.CENTER);
+        thoughtsAction.setMinHeight(dp(48));
+        thoughtsAction.setPadding(dp(20), dp(10), dp(20), dp(10));
+        thoughtsAction.setBackground(MoaDrawables.rounded(0x00000000, dp(24), MoaColors.GOLD_BORDER, dp(1)));
+        thoughtsAction.setContentDescription("Open Thoughts to record and summarize a thought");
+        thoughtsAction.setOnClickListener(view -> context.startActivity(
+                new android.content.Intent(context, AgThoughtsActivity.class)));
+        LinearLayout.LayoutParams thoughtsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        thoughtsParams.topMargin = dp(6);
+        thoughtsParams.gravity = Gravity.CENTER_HORIZONTAL;
+        stage.addView(thoughtsAction, thoughtsParams);
         return stage;
     }
 

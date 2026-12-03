@@ -245,9 +245,15 @@ final class MoaStreamingVoiceSessionController {
     }
 
     private volatile PcmTap pcmTap;
+    private volatile JSONObject profileOverride;
 
     void setPcmTap(PcmTap tap) {
         pcmTap = tap;
+    }
+
+    /** Session-scoped profile fields sent with session_start; never persisted. */
+    void setProfileOverride(JSONObject override) {
+        profileOverride = override;
     }
 
     void setTranscriptionOnly(boolean enabled) {
@@ -674,7 +680,7 @@ final class MoaStreamingVoiceSessionController {
                         turnSource,
                         deviceId, transcriptionOnly, transcriptReconciliationRequested)
                 : socket != null && socket.sendSessionStart(currentSessionId, currentTurnId, branchId,
-                        null, turnSource,
+                        profileOverride, turnSource,
                         deviceId, transcriptionOnly, transcriptReconciliationRequested);
         if (!sent) {
             reportError("Could not send session_start to voice gateway.", null);
