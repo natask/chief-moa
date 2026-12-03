@@ -58,6 +58,8 @@
         <activity
             android:name=".AgThoughtsActivity"
             android:exported="true"
+            android:icon="@mipmap/ic_thoughts"
+            android:roundIcon="@mipmap/ic_thoughts"
             android:label="@string/thoughts_name"
             android:launchMode="singleTask"
             android:taskAffinity="ag.companion.thoughts"

@@ -75,7 +75,7 @@ public final class AgThoughtsActivity extends Activity {
             }
             int width = levelTrack.getWidth();
             ViewGroup.LayoutParams params = levelBar.getLayoutParams();
-            params.width = Math.max(dp(4), Math.round(width * Math.min(1f, level * 4f)));
+            params.width = Math.max(dp(4), Math.round(width * meterFraction(level)));
             levelBar.setLayoutParams(params);
             main.postDelayed(this, 80);
         }
@@ -496,6 +496,13 @@ public final class AgThoughtsActivity extends Activity {
             sum += (double) sample * sample;
         }
         return (float) (Math.sqrt(sum / samples) / 32768.0);
+    }
+
+    /** Maps RMS to 0..1 on a decibel scale: -50 dBFS is empty, 0 dBFS is full. */
+    static float meterFraction(float rms) {
+        if (rms <= 0f) return 0f;
+        double db = 20.0 * Math.log10(rms);
+        return (float) Math.max(0.0, Math.min(1.0, (db + 50.0) / 50.0));
     }
 
     static String formatDuration(long ms) {

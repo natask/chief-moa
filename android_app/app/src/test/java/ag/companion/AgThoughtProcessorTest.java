@@ -107,6 +107,9 @@ public final class AgThoughtProcessorTest {
         assertEquals(0f, AgThoughtsActivity.rms(new byte[0]), 0f);
         assertTrue(AgThoughtsActivity.rms(new byte[] {(byte) 0xff, 0x7f}) > 0.9f);
         assertEquals("15s", AgThoughtsActivity.formatDuration(15_400));
+        assertEquals(0f, AgThoughtsActivity.meterFraction(0f), 0f);
+        assertEquals(0.6f, AgThoughtsActivity.meterFraction(0.1f), 0.01f);
+        assertEquals(1f, AgThoughtsActivity.meterFraction(1f), 0f);
         assertEquals("1:05", AgThoughtsActivity.formatDuration(65_000));
     }
 
