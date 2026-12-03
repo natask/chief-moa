@@ -38,6 +38,18 @@ final class MoaGatewayClient {
                 branchIdFromTurn(response));
     }
 
+    JSONObject writingStyleRewrite(JSONObject body) throws Exception {
+        return new JSONObject(postJson(apiEndpoint("/v1/writing-style/rewrite"), body.toString(), 90000));
+    }
+
+    JSONObject retranscribe(String sessionId, String turnId) throws Exception {
+        return new JSONObject(postJson(apiEndpoint(AgThoughtProcessor.retranscribePath(sessionId, turnId)), "{}", 180000));
+    }
+
+    JSONObject chatRaw(JSONObject body) throws Exception {
+        return new JSONObject(postJson(apiEndpoint("/v1/chat"), body.toString(), 90000));
+    }
+
     JSONObject voiceTurn(JSONObject body) throws Exception {
         String responseText = postJson(apiEndpoint("/v1/voice/turns"), body.toString(), 90000);
         return new JSONObject(responseText);

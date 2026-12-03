@@ -56,6 +56,19 @@
             android:exported="true" />
 
         <activity
+            android:name=".AgThoughtsActivity"
+            android:exported="true"
+            android:label="@string/thoughts_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="ag.companion.thoughts"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".MoaAssistActivity"
             android:excludeFromRecents="true"
             android:exported="true"

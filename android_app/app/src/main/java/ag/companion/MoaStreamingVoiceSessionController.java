@@ -239,6 +239,17 @@ final class MoaStreamingVoiceSessionController {
         }
     }
 
+    /** Receives each captured PCM frame so a caller can keep its own copy. */
+    interface PcmTap {
+        void onPcm(byte[] pcm);
+    }
+
+    private volatile PcmTap pcmTap;
+
+    void setPcmTap(PcmTap tap) {
+        pcmTap = tap;
+    }
+
     void setTranscriptionOnly(boolean enabled) {
         synchronized (lock) {
             if (!active) {
@@ -1132,6 +1143,7 @@ final class MoaStreamingVoiceSessionController {
             boolean shouldBuffer;
             boolean firstAudio;
             boolean overflowed = false;
+            boolean tapped = false;
             synchronized (lock) {
                 if (!terminalGate.allowsEvents()) return;
                 socket = gatewaySocket;
@@ -1148,8 +1160,11 @@ final class MoaStreamingVoiceSessionController {
                 }
                 if (active && !committed && !overflowed && pcm != null) {
                     capturedAudioBytes += pcm.length;
+                    tapped = true;
                 }
             }
+            PcmTap tap = pcmTap;
+            if (tapped && tap != null) tap.onPcm(pcm);
             if (overflowed) {
                 reportError("Voice gateway was not ready before the complete recording buffer filled.", null);
                 return;
