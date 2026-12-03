@@ -58,12 +58,14 @@
         <activity
             android:name=".AgThoughtsActivity"
             android:exported="true"
-            android:icon="@mipmap/ic_thoughts"
-            android:roundIcon="@mipmap/ic_thoughts"
-            android:label="@string/thoughts_name"
+            android:label="@string/app_name"
             android:launchMode="singleTask"
-            android:taskAffinity="ag.companion.thoughts"
             android:windowSoftInputMode="adjustResize">
+            <!-- The one Ag icon opens Thoughts: tap, talk, get a summary.
+                 The overlay stays on the assist gesture and the shortcuts. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -77,13 +79,6 @@
             android:label="@string/app_name"
             android:noHistory="true"
             android:theme="@style/AssistTheme">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />

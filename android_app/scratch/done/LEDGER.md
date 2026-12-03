@@ -1,3 +1,4 @@
+- Made Ag one app: the Ag icon opens Thoughts (tap, talk, summary), Chat and settings sit one tap away, the separate Thoughts icon is gone, and the overlay stays on the assist gesture and long-press shortcuts — claude-code/opus-5.5 — pending
 - Added Thoughts, a separate launcher icon in Ag: tap, talk, and get your words saved with local WAV audio, a cleaned-up copy, and a summary, with retry and server re-transcription recovery — agent: Claude Code/Opus 5.5 — this commit
 - Stopped Android from silently replacing a voice turn after PCM capture but before any transcript, preserving the turn identity behind an explicit record-again recovery — agent: Codex/GPT-5 — 51159925
 - Built continuity-signed forward Android recovery artifacts from exact predecessor source and installed them in place through a cached, fail-closed rescue contract without silent uninstall — agent: Codex/GPT-5 — df763951 / befe78c8 / fd0ef66d / db75fd92

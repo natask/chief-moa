@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -115,10 +116,15 @@ public final class AgThoughtsActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(MoaColors.SURFACE_0);
 
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(20), dp(24), dp(16), dp(8));
         TextView title = text("Thoughts", 26f, MoaColors.PAPER);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setPadding(dp(20), dp(24), dp(20), dp(8));
-        root.addView(title);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // Ag opens here; the chat, history, and settings are one tap away.
+        header.addView(chip("Chat and settings", v -> startActivity(new Intent(this, MainActivity.class))));
+        root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setClipToPadding(false);
