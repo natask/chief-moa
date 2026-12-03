@@ -20,7 +20,7 @@ const PROFILE_VERSIONS_FILENAME = "agent-profile-versions.json";
 const DEVICE_OVERRIDES_FILENAME = "agent-profile-device-overrides.json";
 const LEGACY_VOICE_STYLE_RULE = "Voice style requirement: speak tersely. Honor the user's requested form of address, title, or roleplay style when provided. Keep replies short enough for voice.";
 const REQUIRED_VOICE_STYLE_RULE = "Voice mode: this reply will be heard. Lead with the answer. Start with a complete, natural clause of at most 12 words. Use one or two short spoken sentences unless the user asks for detail. Skip preambles, headings, markdown, repeated context, and long parentheticals. Do not read raw URLs aloud. Speak tersely. Honor the user's requested form of address, title, or roleplay style when provided.";
-const DEFAULT_SPEAKER_CONTEXT = "The speaker frequently discusses software engineering, authentication, APIs and protocols, speech systems, cloud infrastructure, and mathematics. Bias recognition toward technical terminology and technical senses of ambiguous words.";
+const DEFAULT_SPEAKER_CONTEXT = "The speaker often discusses software engineering, APIs, speech systems, cloud infrastructure, and mathematics, and also everyday life. Keep technical terms exact when they are clearly spoken, but prefer everyday words and meanings for ordinary speech.";
 // Only these fields may be patched/persisted/overridden; anything else is ignored.
 const PROFILE_FIELDS = [
   "system_prompt",

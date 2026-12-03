@@ -1799,9 +1799,9 @@ function effectiveProfileForSession(profile, event) {
     next.speaking_rate = Math.round(rate * 100) / 100;
   }
   const tone = sanitizePersonaText(override.voice_tone ?? override.voiceTone ?? "", 160);
-  if (tone) {
-    next.voice_tone = tone;
-  }
+  if (tone) next.voice_tone = tone;
+  const speakerContext = sanitizePersonaText(override.speaker_context ?? override.speakerContext ?? "", 1200);
+  if (speakerContext) next.speaker_context = speakerContext; // session-scoped STT hint, never persisted
   return next;
 }
 
@@ -2151,5 +2151,5 @@ module.exports = {
   TurnSupersededError,
   createVoiceSessionServer,
   generatePcm16Tone: generateProviderTone,
-  VoiceSessionConnection,
+  VoiceSessionConnection, effectiveProfileForSession,
 };
